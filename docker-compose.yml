@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: talentanusa-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-talentanusa_hris}
+      POSTGRES_USER: ${DB_USER:-talentanusa}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-talentanusa_secret}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - talentanusa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-talentanusa} -d ${DB_NAME:-talentanusa_hris}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talentanusa-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-talentanusa_hris}
+      DB_USER: ${DB_USER:-talentanusa}
+      DB_PASSWORD: ${DB_PASSWORD:-talentanusa_secret}
+      JWT_SECRET: ${JWT_SECRET:-TalentaNusaPortfolioJwtSecretKeyMustBeAtLeast256BitsLong2026!}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  talentanusa_pgdata:
+
